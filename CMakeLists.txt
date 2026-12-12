@@ -342,6 +342,7 @@ list(APPEND libopenmc_SOURCES
   src/distribution_energy.cpp
   src/distribution_multi.cpp
   src/distribution_spatial.cpp
+  src/dynamic.cpp
   src/eigenvalue.cpp
   src/endf.cpp
   src/error.cpp

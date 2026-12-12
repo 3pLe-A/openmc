@@ -7,6 +7,7 @@
 #include "openmc/collision_track.h"
 #include "openmc/constants.h"
 #include "openmc/cross_sections.h"
+#include "openmc/dynamic.h"
 #include "openmc/dagmc.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/event.h"
@@ -56,6 +57,7 @@ void free_memory()
   free_memory_mesh();
   free_memory_tally();
   free_memory_bank();
+  dynamic::free_memory();
   free_memory_plot();
   free_memory_weight_windows();
   if (mpi::master) {
@@ -90,6 +92,13 @@ int openmc_finalize()
   settings::confidence_intervals = false;
   settings::create_fission_neutrons = true;
   settings::create_delayed_neutrons = true;
+  settings::dynamic_on = false;
+  settings::dynamic_times.clear();
+  settings::dynamic_n_neutrons = -1;
+  settings::dynamic_n_precursors = -1;
+  settings::dynamic_ic_file.clear();
+  settings::dynamic_keff = -1.0;
+  settings::dynamic_output = "dynamic.h5";
   settings::electron_treatment = ElectronTreatment::LED;
   settings::delayed_photon_scaling = true;
   settings::energy_cutoff = {0.0, 1000.0, 0.0, 0.0};

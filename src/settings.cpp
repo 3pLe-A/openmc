@@ -18,6 +18,7 @@
 #include "openmc/distribution.h"
 #include "openmc/distribution_multi.h"
 #include "openmc/distribution_spatial.h"
+#include "openmc/dynamic.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/error.h"
 #include "openmc/field.h"
@@ -1308,6 +1309,31 @@ void read_settings_xml(pugi::xml_node root)
     }
   }
 
+  // Dynamic (time-dependent) Monte Carlo
+  if (check_for_node(root, "dynamic")) {
+    xml_node node_dyn = root.child("dynamic");
+    dynamic_on = true;
+    if (check_for_node(node_dyn, "times")) {
+      dynamic_times = get_node_array<double>(node_dyn, "times");
+    }
+    if (check_for_node(node_dyn, "particles")) {
+      dynamic_n_neutrons = std::stoll(get_node_value(node_dyn, "particles"));
+    }
+    if (check_for_node(node_dyn, "precursors")) {
+      dynamic_n_precursors =
+        std::stoll(get_node_value(node_dyn, "precursors"));
+    }
+    if (check_for_node(node_dyn, "initial_condition")) {
+      dynamic_ic_file = get_node_value(node_dyn, "initial_condition");
+    }
+    if (check_for_node(node_dyn, "keff")) {
+      dynamic_keff = std::stod(get_node_value(node_dyn, "keff"));
+    }
+    if (check_for_node(node_dyn, "output")) {
+      dynamic_output = get_node_value(node_dyn, "output");
+    }
+  }
+
   // Check whether to scale fission photon yields
   if (check_for_node(root, "delayed_photon_scaling")) {
     delayed_photon_scaling =
@@ -1433,6 +1459,9 @@ void read_settings_xml(pugi::xml_node root)
       settings::use_shared_secondary_bank = true;
     }
   }
+
+  // Check consistency of dynamic-mode settings
+  dynamic::check_settings();
 }
 
 void free_memory_settings()

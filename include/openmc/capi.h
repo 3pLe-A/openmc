@@ -75,6 +75,14 @@ int openmc_energyfunc_filter_set_data(
 int openmc_energyfunc_filter_set_interpolation(
   int32_t index, const char* interp);
 int openmc_energyfunc_filter_get_interpolation(int32_t index, int* interp);
+int openmc_dynamic_begin_replica();
+int openmc_dynamic_end_replica(int* status);
+int openmc_dynamic_initial(double** data, int* n_replicas);
+int openmc_dynamic_results(
+  double** data, int* n_replicas, int* n_steps, int* n_columns);
+int openmc_dynamic_state(
+  int* replica, int* step, int* n_steps, double* t_start, double* t_end);
+int openmc_dynamic_step(int* done);
 int openmc_extend_cells(int32_t n, int32_t* index_start, int32_t* index_end);
 int openmc_extend_filters(int32_t n, int32_t* index_start, int32_t* index_end);
 int openmc_extend_materials(
