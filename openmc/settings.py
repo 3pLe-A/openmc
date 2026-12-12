@@ -75,6 +75,30 @@ class Settings:
         .. versionadded:: 0.13.3
     create_fission_neutrons : bool
         Indicate whether fission neutrons should be created or not.
+    dynamic : dict
+        Options for direct time-dependent (dynamic) Monte Carlo. In
+        'eigenvalue' run mode, the presence of this dictionary makes OpenMC
+        write a dynamic initial condition (neutrons in flight distributed as
+        phi/v and equilibrium delayed-neutron precursors) during the active
+        batches. In 'fixed source' run mode, it runs a transient in which each
+        batch is one independent replica. Accepted keys are:
+
+        :times: Census times t_0 < t_1 < ... < t_N in [s] (fixed source)
+        :particles: Target number of neutrons kept at each census (fixed
+            source) or number of neutrons written to the initial condition
+            (eigenvalue). Defaults to `particles`.
+        :precursors: Target number of precursor sites (combing / written).
+        :initial_condition: Path of the initial condition file to read (fixed
+            source) or name of the file to write (eigenvalue, default
+            'initial_condition.h5'). Without it, a transient starts from
+            `particles` neutrons sampled from the external source at t_0 and
+            no precursors.
+        :keff: Fission yields are divided by this value during a transient.
+            Defaults to the keff stored in the initial condition file, so that
+            the initial state is stationary.
+        :output: Name of the per-step result file (default 'dynamic.h5').
+
+        .. versionadded:: 0.16.1
     cutoff : dict
         Dictionary defining weight cutoff, energy cutoff and time cutoff. The
         dictionary may have the following keys, 'weight', 'weight_avg',
@@ -500,6 +524,7 @@ class Settings:
 
         self._create_fission_neutrons = None
         self._create_delayed_neutrons = None
+        self._dynamic = {}
         self._delayed_photon_scaling = None
         self._material_cell_offsets = None
         self._log_grid_bins = None
@@ -1389,6 +1414,41 @@ class Settings:
         self._max_history_splits = value
 
     @property
+    def dynamic(self) -> dict:
+        return self._dynamic
+
+    @dynamic.setter
+    def dynamic(self, dynamic: dict | None):
+        if dynamic is None:
+            self._dynamic = {}
+            return
+        cv.check_type('dynamic', dynamic, Mapping)
+        valid = {'times', 'particles', 'precursors', 'initial_condition',
+                 'keff', 'output'}
+        for key, value in dynamic.items():
+            if key not in valid:
+                raise ValueError(f'Unknown key "{key}" in dynamic settings. '
+                                 f'Valid keys: {sorted(valid)}')
+            if key == 'times':
+                cv.check_type('dynamic times', value, Iterable, Real)
+                times = [float(t) for t in value]
+                if len(times) < 2:
+                    raise ValueError('At least two census times are needed.')
+                for a, b in zip(times[:-1], times[1:]):
+                    if not b > a:
+                        raise ValueError('Census times must be strictly '
+                                         'increasing.')
+            elif key in ('particles', 'precursors'):
+                cv.check_type(f'dynamic {key}', value, Integral)
+                cv.check_greater_than(f'dynamic {key}', value, 0, True)
+            elif key == 'keff':
+                cv.check_type('dynamic keff', value, Real)
+                cv.check_greater_than('dynamic keff', value, 0.0)
+            else:
+                cv.check_type(f'dynamic {key}', value, (str, Path))
+        self._dynamic = dict(dynamic)
+
+    @property
     def max_secondaries(self) -> int:
         return self._max_secondaries
 
@@ -2060,6 +2120,16 @@ class Settings:
             elem = ET.SubElement(root, "max_history_splits")
             elem.text = str(self._max_history_splits)
 
+    def _create_dynamic_subelement(self, root):
+        if self._dynamic:
+            elem = ET.SubElement(root, "dynamic")
+            for key, value in self._dynamic.items():
+                sub = ET.SubElement(elem, key)
+                if key == 'times':
+                    sub.text = ' '.join(repr(float(t)) for t in value)
+                else:
+                    sub.text = str(value)
+
     def _create_max_secondaries_subelement(self, root):
         if self._max_secondaries is not None:
             elem = ET.SubElement(root, "max_secondaries")
@@ -2556,6 +2626,23 @@ class Settings:
         if text is not None:
             self.max_history_splits = int(text)
 
+    def _dynamic_from_xml_element(self, root):
+        elem = root.find('dynamic')
+        if elem is None:
+            return
+        dynamic = {}
+        for child in elem:
+            text = child.text.strip() if child.text else ''
+            if child.tag == 'times':
+                dynamic['times'] = [float(x) for x in text.split()]
+            elif child.tag in ('particles', 'precursors'):
+                dynamic[child.tag] = int(text)
+            elif child.tag == 'keff':
+                dynamic['keff'] = float(text)
+            else:
+                dynamic[child.tag] = text
+        self.dynamic = dynamic
+
     def _max_secondaries_from_xml_element(self, root):
         text = get_text(root, 'max_secondaries')
         if text is not None:
@@ -2715,6 +2802,7 @@ class Settings:
         self._create_max_history_splits_subelement(element)
         self._create_max_tracks_subelement(element)
         self._create_max_secondaries_subelement(element)
+        self._create_dynamic_subelement(element)
         self._create_random_ray_subelement(element, mesh_memo)
         self._create_use_decay_photons_subelement(element)
         self._create_source_rejection_fraction_subelement(element)
@@ -2834,6 +2922,7 @@ class Settings:
         settings._max_history_splits_from_xml_element(elem)
         settings._max_tracks_from_xml_element(elem)
         settings._max_secondaries_from_xml_element(elem)
+        settings._dynamic_from_xml_element(elem)
         settings._random_ray_from_xml_element(elem, meshes)
         settings._use_decay_photons_from_xml_element(elem)
         settings._source_rejection_fraction_from_xml_element(elem)
