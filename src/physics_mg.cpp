@@ -7,6 +7,7 @@
 
 #include "openmc/bank.h"
 #include "openmc/constants.h"
+#include "openmc/dynamic.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/error.h"
 #include "openmc/material.h"
@@ -58,6 +59,11 @@ void sample_reaction(Particle& p)
   // absorption (including fission)
 
   if (model::materials[p.material()]->fissionable()) {
+    // Dynamic MC: sample the precursor initial condition (does not use the
+    // particle's random number streams)
+    if (settings::dynamic_on && settings::run_mode == RunMode::EIGENVALUE) {
+      dynamic::ic_score_collision_mg(p);
+    }
     if (settings::run_mode == RunMode::EIGENVALUE ||
         (settings::run_mode == RunMode::FIXED_SOURCE &&
           settings::create_fission_neutrons)) {
@@ -102,9 +108,15 @@ void create_fission_sites(Particle& p)
   // the expected number of fission sites produced
   double weight = settings::ufs_on ? ufs_get_weight(p) : 1.0;
 
+  // In dynamic (time-dependent) mode fission sites carry the weight of the
+  // fissioning neutron instead of unit weight (same expected weight)
+  bool dynamic_mode = settings::dynamic_on &&
+                      settings::run_mode == RunMode::FIXED_SOURCE;
+  double site_wgt = dynamic_mode ? p.wgt() : 1.0;
+
   // Determine the expected number of neutrons produced
-  double nu_t = p.wgt() / simulation::keff * weight * p.macro_xs().nu_fission /
-                p.macro_xs().total;
+  double nu_t = (dynamic_mode ? 1.0 : p.wgt()) / simulation::keff * weight *
+                p.macro_xs().nu_fission / p.macro_xs().total;
 
   // Sample the number of neutrons produced
   int nu = static_cast<int>(nu_t);
@@ -139,7 +151,7 @@ void create_fission_sites(Particle& p)
     site.r = p.r();
     site.particle = ParticleType::neutron();
     site.time = p.time();
-    site.wgt = 1. / weight;
+    site.wgt = site_wgt / weight;
 
     // Sample the cosine of the angle, assuming fission neutrons are emitted
     // isotropically
@@ -174,6 +186,11 @@ void create_fission_sites(Particle& p)
       // Reject site if it exceeds time cutoff
       double t_cutoff = settings::time_cutoff[site.particle.transport_index()];
       if (site.time > t_cutoff) {
+        // Dynamic MC: the precursor survives the time step; store it
+        if (dynamic_mode) {
+          dynamic::bank_precursor(p, site.wgt, dg + 1, decay_rate,
+            p.material(), p.mg_xs_cache().t, p.g());
+        }
         continue;
       }
     }
@@ -235,7 +252,7 @@ void create_fission_sites(Particle& p)
 
   // Store the total weight banked for analog fission tallies
   p.n_bank() = nu;
-  p.wgt_bank() = nu / weight;
+  p.wgt_bank() = nu * site_wgt / weight;
   for (size_t d = 0; d < MAX_DELAYED_GROUPS; d++) {
     p.n_delayed_bank(d) = nu_d[d];
   }

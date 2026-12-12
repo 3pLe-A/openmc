@@ -4,6 +4,7 @@
 #include "openmc/capi.h"
 #include "openmc/collision_track.h"
 #include "openmc/container_util.h"
+#include "openmc/dynamic.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/error.h"
 #include "openmc/event.h"
@@ -192,6 +193,12 @@ int openmc_simulation_finalize()
     close_track_file();
   }
 
+  // Dynamic MC: write the initial condition (eigenvalue) or the per-step
+  // results (transient)
+  if (settings::dynamic_on) {
+    dynamic::finalize();
+  }
+
   // Increment total number of generations
   simulation::total_gen += simulation::current_batch * settings::gen_per_batch;
 
@@ -259,6 +266,18 @@ int openmc_next_batch(int* status)
   if (!simulation::initialized) {
     set_errmsg("Simulation has not been initialized yet.");
     return OPENMC_E_ALLOCATE;
+  }
+
+  // Dynamic (time-dependent) mode: a batch is one replica of the transient
+  if (dynamic::transient_on()) {
+    int err = openmc_dynamic_begin_replica();
+    int done = 0;
+    while (err == 0 && !done) {
+      err = openmc_dynamic_step(&done);
+    }
+    if (err == 0)
+      err = openmc_dynamic_end_replica(status);
+    return err;
   }
 
   initialize_batch();
@@ -532,6 +551,11 @@ void finalize_batch()
     wwg->update();
   }
 
+  // Dynamic MC initial condition: per-batch bookkeeping
+  if (settings::dynamic_on) {
+    dynamic::ic_finalize_batch();
+  }
+
   // Reset global tally results
   if (simulation::current_batch <= settings::n_inactive) {
     simulation::global_tallies.fill(0.0);
@@ -694,7 +718,8 @@ void finalize_generation()
 void sample_source_particle(Particle& p, int64_t index_source)
 {
   // Sample a particle from the source bank
-  if (settings::run_mode == RunMode::EIGENVALUE) {
+  if (settings::run_mode == RunMode::EIGENVALUE ||
+      (settings::dynamic_on && settings::run_mode == RunMode::FIXED_SOURCE)) {
     p.from_source(&simulation::source_bank[index_source - 1]);
   } else if (settings::run_mode == RunMode::FIXED_SOURCE) {
     // initialize random number seed
@@ -768,7 +793,8 @@ void initialize_particle_track(
   }
 
   // Add particle's starting weight to count for normalizing tallies later
-  if (!is_secondary) {
+  // (in dynamic mode tallies are normalized by the initial population)
+  if (!is_secondary && !dynamic::transient_on()) {
 #pragma omp atomic
     simulation::total_weight += p.wgt();
   }
@@ -801,6 +827,10 @@ int64_t compute_particle_id(int64_t index_source)
 
 int64_t compute_transport_seed(int64_t particle_id)
 {
+  if (settings::dynamic_on && settings::run_mode == RunMode::FIXED_SOURCE) {
+    // Each (replica, time step) gets an independent block of seeds
+    return dynamic::seed_offset() + particle_id;
+  }
   if (settings::use_shared_secondary_bank) {
     return particle_id;
   } else {

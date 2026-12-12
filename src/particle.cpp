@@ -10,6 +10,7 @@
 #include "openmc/cell.h"
 #include "openmc/collision_track.h"
 #include "openmc/constants.h"
+#include "openmc/dynamic.h"
 #include "openmc/dagmc.h"
 #include "openmc/error.h"
 #include "openmc/geometry.h"
@@ -363,8 +364,23 @@ TransportEvent Particle::event_advance()
     score_track_derivative(*this, distance);
   }
 
+  // Dynamic MC: initial-condition sampling (eigenvalue) or step integrals
+  // (transient)
+  if (settings::dynamic_on && type().is_neutron()) {
+    if (settings::run_mode == RunMode::EIGENVALUE) {
+      dynamic::ic_score_track(*this, distance, dt);
+    } else {
+      dynamic::transient_score_track(*this, distance, dt);
+    }
+  }
+
   // Set particle weight to zero if it hit the time boundary
   if (distance == distance_cutoff) {
+    // Dynamic MC: store neutrons reaching the census time instead of killing
+    if (settings::dynamic_on && settings::run_mode == RunMode::FIXED_SOURCE &&
+        type().is_neutron()) {
+      dynamic::bank_census(*this);
+    }
     wgt() = 0.0;
   }
 

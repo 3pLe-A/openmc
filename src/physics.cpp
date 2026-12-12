@@ -4,6 +4,7 @@
 #include "openmc/bremsstrahlung.h"
 #include "openmc/chain.h"
 #include "openmc/constants.h"
+#include "openmc/dynamic.h"
 #include "openmc/distribution_multi.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/endf.h"
@@ -122,6 +123,11 @@ void sample_neutron_reaction(Particle& p)
   if (nuc->fissionable_ && p.neutron_xs(i_nuclide).fission > 0.0) {
     auto& rx = sample_fission(i_nuclide, p);
     if (settings::run_mode == RunMode::EIGENVALUE) {
+      // Dynamic MC: sample the precursor initial condition (does not use the
+      // particle's random number streams)
+      if (settings::dynamic_on) {
+        dynamic::ic_score_collision_ce(p, i_nuclide, rx);
+      }
       create_fission_sites(p, i_nuclide, rx);
     } else if (settings::run_mode == RunMode::FIXED_SOURCE &&
                settings::create_fission_neutrons) {
@@ -179,8 +185,15 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
   // the expected number of fission sites produced
   double weight = settings::ufs_on ? ufs_get_weight(p) : 1.0;
 
+  // In dynamic (time-dependent) mode fission sites carry the weight of the
+  // fissioning neutron instead of unit weight, so that the weight scale set
+  // by population control is preserved (same expected weight).
+  bool dynamic_mode = settings::dynamic_on &&
+                      settings::run_mode == RunMode::FIXED_SOURCE;
+  double site_wgt = dynamic_mode ? p.wgt() : 1.0;
+
   // Determine the expected number of neutrons produced
-  double nu_t = p.wgt() / simulation::keff * weight *
+  double nu_t = (dynamic_mode ? 1.0 : p.wgt()) / simulation::keff * weight *
                 p.neutron_xs(i_nuclide).nu_fission /
                 p.neutron_xs(i_nuclide).total;
 
@@ -216,7 +229,7 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
     site.r = p.r();
     site.particle = ParticleType::neutron();
     site.time = p.time();
-    site.wgt = 1. / weight;
+    site.wgt = site_wgt / weight;
     site.surf_id = 0;
 
     // Sample delayed group and angle/energy for fission reaction
@@ -226,6 +239,12 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
     if (site.delayed_group > 0) {
       double t_cutoff = settings::time_cutoff[site.particle.transport_index()];
       if (site.time > t_cutoff) {
+        // Dynamic MC: the precursor survives the time step; store it
+        if (dynamic_mode) {
+          dynamic::bank_precursor(p, site.wgt, site.delayed_group,
+            rx.products_[site.delayed_group].decay_rate_, i_nuclide, rx.mt_,
+            p.E());
+        }
         continue;
       }
     }
@@ -288,7 +307,7 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
 
   // Store the total weight banked for analog fission tallies
   p.n_bank() = nu;
-  p.wgt_bank() = nu / weight;
+  p.wgt_bank() = nu * site_wgt / weight;
   for (size_t d = 0; d < MAX_DELAYED_GROUPS; d++) {
     p.n_delayed_bank(d) = nu_d[d];
   }
