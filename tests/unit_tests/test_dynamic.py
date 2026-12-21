@@ -130,3 +130,187 @@ def test_thread_reproducibility(run_in_tmpdir):
     assert np.array_equal(results[0][..., exact], results[1][..., exact])
     assert np.allclose(results[0][..., reduced], results[1][..., reduced],
                        rtol=1e-12, atol=0.0)
+
+
+# ---------------------------------------------------------------------------
+# Analog fission tallies in dynamic mode (delayed sites that become
+# precursors must be counted in nu_bank / n_delayed_bank like any other site)
+# ---------------------------------------------------------------------------
+
+# Two delayed groups: group 1 long-lived (all sites become precursors at the
+# 5 ms census), group 2 short-lived (most are emitted within the step)
+_DG_BETA = (0.02, 0.03)
+_DG_LAM = (0.05, 500.0)
+
+
+def _two_group_model(dynamic=True):
+    """Infinite 2-group medium; prompt neutrons are born fast, delayed
+    neutrons thermal, so an analog EnergyoutFilter separates them."""
+    groups = openmc.mgxs.EnergyGroups([0.0, 0.625, 20.0e6])
+    lib = openmc.MGXSLibrary(groups, num_delayed_groups=2)
+    xs = openmc.XSdata('fuel2g', groups, num_delayed_groups=2)
+    xs.order = 0
+    nusf = np.array([0.0, 0.11])
+    beta = np.array(_DG_BETA)
+    xs.set_total([0.5, 1.2])
+    xs.set_absorption([0.01, 0.1])
+    xs.set_scatter_matrix(np.array([[[0.44], [0.05]], [[0.0], [1.1]]]))
+    xs.set_fission(nusf / 2.43)
+    xs.set_prompt_nu_fission((1.0 - beta.sum()) * nusf)
+    xs.set_delayed_nu_fission(np.outer(beta, nusf))
+    xs.set_chi_prompt([1.0, 0.0])
+    xs.set_chi_delayed(np.array([[0.0, 1.0], [0.0, 1.0]]))
+    xs.set_decay_rate(list(_DG_LAM))
+    xs.set_inverse_velocity([1.0 / 2.0e6, 1.0 / 2.2e5])
+    lib.add_xsdata(xs)
+    lib.export_to_hdf5('mgxs2g.h5')
+
+    mat = openmc.Material(material_id=1)
+    mat.set_density('macro', 1.0)
+    mat.add_macroscopic('fuel2g')
+    mats = openmc.Materials([mat])
+    mats.cross_sections = 'mgxs2g.h5'
+    box = openmc.model.RectangularParallelepiped(
+        -10, 10, -10, 10, -10, 10, boundary_type='reflective')
+    geom = openmc.Geometry([openmc.Cell(fill=mat, region=-box)])
+    s = openmc.Settings()
+    s.energy_mode = 'multi-group'
+    s.run_mode = 'fixed source'
+    s.particles = 20000
+    s.batches = 10
+    s.source = openmc.IndependentSource(
+        space=openmc.stats.Box((-10, -10, -10), (10, 10, 10)),
+        energy=openmc.stats.Discrete([1.0e6], [1.0]))
+    if dynamic:
+        s.dynamic = {'times': [0.0, 0.005, 0.01], 'particles': 20000,
+                     'precursors': 20000, 'keff': 1.0}
+    else:
+        # Plain time-dependent fixed source with a cutoff: delayed sites
+        # emitted after the cutoff are rejected
+        s.cutoff = {'time_neutron': 0.01}
+    model = openmc.Model(geom, mats, s)
+    model.tallies = _fission_tallies(eout_bins=[0.0, 0.625, 20.0e6],
+                                     groups=[1, 2])
+    return model
+
+
+def _fission_tallies(eout_bins, groups):
+    eout = openmc.EnergyoutFilter(eout_bins)
+    dgf = openmc.DelayedGroupFilter(groups)
+    scores = ['nu-fission', 'prompt-nu-fission', 'delayed-nu-fission']
+    t = []
+    for est in ('analog', 'tracklength'):
+        a = openmc.Tally(name=f'{est}-plain')
+        a.scores = scores
+        a.estimator = est
+        b = openmc.Tally(name=f'{est}-dg')
+        b.filters = [dgf]
+        b.scores = ['delayed-nu-fission']
+        b.estimator = est
+        t += [a, b]
+    c = openmc.Tally(name='analog-eout')
+    c.filters = [eout]
+    c.scores = scores
+    c.estimator = 'analog'
+    d = openmc.Tally(name='analog-eout-dg')
+    d.filters = [dgf, eout]
+    d.scores = ['delayed-nu-fission']
+    d.estimator = 'analog'
+    return openmc.Tallies(t + [c, d])
+
+
+def _tally(sp, name, score, **kw):
+    t = sp.get_tally(name=name)
+    df = t.get_pandas_dataframe()
+    df = df[df['score'] == score]
+    for k, v in kw.items():
+        df = df[df[k] == v]
+    return df['mean'].to_numpy(), df['std. dev.'].to_numpy()
+
+
+def _agree(a, b, nsig=4.0):
+    (ma, sa), (mb, sb) = a, b
+    z = (ma - mb) / np.sqrt(sa**2 + sb**2)
+    assert np.all(np.abs(z) < nsig), (ma, mb, z)
+
+
+def _check_analog_vs_tracklength(sp, eout_bins, groups, chi_split=None):
+    tl = lambda s: _tally(sp, 'tracklength-plain', s)
+    an = lambda s: _tally(sp, 'analog-plain', s)
+    for s in ('nu-fission', 'prompt-nu-fission', 'delayed-nu-fission'):
+        _agree(an(s), tl(s))
+    for g in groups:
+        _agree(_tally(sp, 'analog-dg', 'delayed-nu-fission', **{'delayedgroup': g}),
+               _tally(sp, 'tracklength-dg', 'delayed-nu-fission', **{'delayedgroup': g}))
+    # The analog EnergyoutFilter bins must add up to the track-length totals
+    for s in ('nu-fission', 'prompt-nu-fission', 'delayed-nu-fission'):
+        m, sd = _tally(sp, 'analog-eout', s)
+        _agree((m.sum(), np.sqrt((sd**2).sum())), tl(s))
+    for g in groups:
+        m, sd = _tally(sp, 'analog-eout-dg', 'delayed-nu-fission',
+                       **{'delayedgroup': g})
+        _agree((m.sum(), np.sqrt((sd**2).sum())),
+               _tally(sp, 'tracklength-dg', 'delayed-nu-fission',
+                      **{'delayedgroup': g}))
+    if chi_split:
+        # MG: prompt neutrons fast, delayed thermal. Thermal eout bin of
+        # nu-fission = delayed production, fast bin = prompt production
+        m, sd = _tally(sp, 'analog-eout', 'nu-fission')
+        _agree((m[0], sd[0]), tl('delayed-nu-fission'))
+        _agree((m[1], sd[1]), tl('prompt-nu-fission'))
+        m, sd = _tally(sp, 'analog-eout', 'delayed-nu-fission')
+        assert m[1] == 0.0
+        m, sd = _tally(sp, 'analog-eout', 'prompt-nu-fission')
+        assert m[0] == 0.0
+
+
+@pytest.mark.parametrize('dynamic', [True, False],
+                         ids=['dynamic', 'time-cutoff'])
+def test_analog_fission_tallies_mg(run_in_tmpdir, dynamic):
+    model = _two_group_model(dynamic)
+    sp_path = model.run()
+    with openmc.StatePoint(sp_path) as sp:
+        _check_analog_vs_tracklength(sp, [0.0, 0.625, 20.0e6], [1, 2],
+                                     chi_split=True)
+        # delayed fraction of the production is beta (exact here)
+        nf = _tally(sp, 'tracklength-plain', 'nu-fission')[0]
+        dnf = _tally(sp, 'analog-plain', 'delayed-nu-fission')[0]
+        assert dnf / nf == pytest.approx(sum(_DG_BETA), rel=0.1)
+
+
+def _ce_model():
+    mat = openmc.Material()
+    mat.add_nuclide('U235', 1.0e-3)
+    mat.add_nuclide('H1', 6.0e-2)
+    mat.add_nuclide('O16', 3.0e-2)
+    mat.set_density('atom/b-cm', 9.1e-2)
+    box = openmc.model.RectangularParallelepiped(
+        -10, 10, -10, 10, -10, 10, boundary_type='reflective')
+    geom = openmc.Geometry([openmc.Cell(fill=mat, region=-box)])
+    s = openmc.Settings()
+    s.run_mode = 'fixed source'
+    s.particles = 20000
+    s.batches = 10
+    s.source = openmc.IndependentSource(
+        space=openmc.stats.Box((-10, -10, -10), (10, 10, 10)),
+        energy=openmc.stats.Watt())
+    # keff = 2 makes the k-normalized system strongly subcritical, so a
+    # fixed source without initial condition gives short chains
+    s.dynamic = {'times': [0.0, 1.0e-4, 1.0e-3], 'particles': 20000,
+                 'precursors': 20000, 'keff': 2.0}
+    model = openmc.Model(geom, openmc.Materials([mat]), s)
+    model.tallies = _fission_tallies(
+        eout_bins=[0.0, 1.0e5, 1.0e6, 2.0e7], groups=[1, 2, 3, 4, 5, 6])
+    return model
+
+
+def test_analog_fission_tallies_ce(run_in_tmpdir):
+    sp_path = _ce_model().run()
+    with openmc.StatePoint(sp_path) as sp:
+        _check_analog_vs_tracklength(sp, [0.0, 1.0e5, 1.0e6, 2.0e7],
+                                     [1, 2, 3, 4, 5, 6])
+        # delayed neutrons are softer than prompt ones: the analog delayed
+        # spectrum has a larger share below 1 MeV than the prompt spectrum
+        md, _ = _tally(sp, 'analog-eout', 'delayed-nu-fission')
+        mp, _ = _tally(sp, 'analog-eout', 'prompt-nu-fission')
+        assert md[:2].sum() / md.sum() > mp[:2].sum() / mp.sum()

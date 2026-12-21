@@ -110,8 +110,8 @@ void create_fission_sites(Particle& p)
 
   // In dynamic (time-dependent) mode fission sites carry the weight of the
   // fissioning neutron instead of unit weight (same expected weight)
-  bool dynamic_mode = settings::dynamic_on &&
-                      settings::run_mode == RunMode::FIXED_SOURCE;
+  bool dynamic_mode =
+    settings::dynamic_on && settings::run_mode == RunMode::FIXED_SOURCE;
   double site_wgt = dynamic_mode ? p.wgt() : 1.0;
 
   // Determine the expected number of neutrons produced
@@ -176,31 +176,38 @@ void create_fission_sites(Particle& p)
     // of the code, 0 is prompt.
     site.delayed_group = dg + 1;
 
-    // If delayed product production, sample time of emission
+    // If delayed product production, sample time of emission. A delayed site
+    // emitted after the time cutoff is not transported: in dynamic mode it is
+    // stored as a precursor, otherwise it is rejected. Either way it was
+    // produced by this fission and is still counted for analog tallies.
+    bool past_cutoff = false;
     if (dg != -1) {
       auto& macro_xs = data::mg.macro_xs_[p.material()];
       double decay_rate =
         macro_xs.get_xs(MgxsType::DECAY_RATE, 0, nullptr, nullptr, &dg, 0, 0);
       site.time -= std::log(prn(p.current_seed())) / decay_rate;
 
-      // Reject site if it exceeds time cutoff
       double t_cutoff = settings::time_cutoff[site.particle.transport_index()];
       if (site.time > t_cutoff) {
+        past_cutoff = true;
         // Dynamic MC: the precursor survives the time step; store it
         if (dynamic_mode) {
-          dynamic::bank_precursor(p, site.wgt, dg + 1, decay_rate,
-            p.material(), p.mg_xs_cache().t, p.g());
+          dynamic::bank_precursor(p, site.wgt, dg + 1, decay_rate, p.material(),
+            p.mg_xs_cache().t, p.g());
         }
-        continue;
       }
     }
 
     // Set parent and progeny ID
-    site.parent_id = p.current_work();
-    site.progeny_id = p.n_progeny()++;
+    if (!past_cutoff) {
+      site.parent_id = p.current_work();
+      site.progeny_id = p.n_progeny()++;
+    }
 
     // Store fission site in bank
-    if (use_fission_bank) {
+    if (past_cutoff) {
+      // nothing to transport now
+    } else if (use_fission_bank) {
       int64_t idx = simulation::fission_bank.thread_safe_append(site);
       if (idx == -1) {
         warning(
@@ -224,11 +231,13 @@ void create_fission_sites(Particle& p)
       p.n_secondaries()++;
     }
 
-    // Set the delayed group on the particle as well
-    p.delayed_group() = dg + 1;
+    // Set the delayed group on the particle as well (transported sites only,
+    // as before)
+    if (!past_cutoff)
+      p.delayed_group() = dg + 1;
 
     // Increment the number of neutrons born delayed
-    if (p.delayed_group() > 0) {
+    if (dg != -1) {
       nu_d[dg]++;
     }
 

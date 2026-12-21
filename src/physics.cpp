@@ -4,8 +4,8 @@
 #include "openmc/bremsstrahlung.h"
 #include "openmc/chain.h"
 #include "openmc/constants.h"
-#include "openmc/dynamic.h"
 #include "openmc/distribution_multi.h"
+#include "openmc/dynamic.h"
 #include "openmc/eigenvalue.h"
 #include "openmc/endf.h"
 #include "openmc/error.h"
@@ -188,8 +188,8 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
   // In dynamic (time-dependent) mode fission sites carry the weight of the
   // fissioning neutron instead of unit weight, so that the weight scale set
   // by population control is preserved (same expected weight).
-  bool dynamic_mode = settings::dynamic_on &&
-                      settings::run_mode == RunMode::FIXED_SOURCE;
+  bool dynamic_mode =
+    settings::dynamic_on && settings::run_mode == RunMode::FIXED_SOURCE;
   double site_wgt = dynamic_mode ? p.wgt() : 1.0;
 
   // Determine the expected number of neutrons produced
@@ -235,26 +235,34 @@ void create_fission_sites(Particle& p, int i_nuclide, const Reaction& rx)
     // Sample delayed group and angle/energy for fission reaction
     sample_fission_neutron(i_nuclide, rx, &site, p);
 
-    // Reject site if it exceeds time cutoff
+    // A delayed site emitted after the time cutoff is not transported. In
+    // dynamic mode it is stored as a precursor instead; otherwise it is
+    // rejected. Either way it was produced by this fission, so it is still
+    // counted below (n_bank, nu_bank, n_delayed_bank) for analog tallies.
+    bool past_cutoff = false;
     if (site.delayed_group > 0) {
       double t_cutoff = settings::time_cutoff[site.particle.transport_index()];
       if (site.time > t_cutoff) {
+        past_cutoff = true;
         // Dynamic MC: the precursor survives the time step; store it
         if (dynamic_mode) {
           dynamic::bank_precursor(p, site.wgt, site.delayed_group,
             rx.products_[site.delayed_group].decay_rate_, i_nuclide, rx.mt_,
             p.E());
         }
-        continue;
       }
     }
 
     // Set parent and progeny IDs
-    site.parent_id = p.current_work();
-    site.progeny_id = p.n_progeny()++;
+    if (!past_cutoff) {
+      site.parent_id = p.current_work();
+      site.progeny_id = p.n_progeny()++;
+    }
 
     // Store fission site in bank
-    if (use_fission_bank) {
+    if (past_cutoff) {
+      // nothing to transport now
+    } else if (use_fission_bank) {
       int64_t idx = simulation::fission_bank.thread_safe_append(site);
       if (idx == -1) {
         warning(
