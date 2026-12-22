@@ -159,7 +159,17 @@ class DynamicResults:
 
     @property
     def times(self):
-        """Census times t_1 ... t_N (ends of the steps) [s]"""
+        """End times t_1 ... t_N of the N steps [s].
+
+        The array has one entry per step (length ``n_steps``) and does
+        **not** include the start time t_0, so it is aligned with the
+        per-step columns (``self['fission_rate']`` etc.) but ``np.diff``
+        of it does not give the step lengths. The full set of N+1 census
+        times is::
+
+            t = np.concatenate([[res['t_start'][0, 0]], res['t_end'][0]])
+            dt = np.diff(t)          # step lengths, length n_steps
+        """
         return self.data[0, :, self.columns.index('t_end')]
 
     @property
