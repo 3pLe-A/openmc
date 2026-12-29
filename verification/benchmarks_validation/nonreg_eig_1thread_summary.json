@@ -1,0 +1,59 @@
+[
+ {
+  "benchmark": "icsbep/heu-met-fast-001/openmc/case-1",
+  "k_develop": [
+   1.0007045232699179,
+   0.000531337325709578
+  ],
+  "k_dynamic": [
+   1.0007045232699179,
+   0.000531337325709578
+  ],
+  "dk": 0.0,
+  "dk_over_sigma": 0.0,
+  "k_bitwise_equal": true,
+  "k_generation_max_abs_diff": 0.0,
+  "k_generation_bitwise_equal": true,
+  "global_tallies_max_rel_diff": 0.0,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-met-fast-001/openmc",
+  "k_develop": [
+   0.999778681070624,
+   0.0004136366242130701
+  ],
+  "k_dynamic": [
+   0.999778681070624,
+   0.0004136366242130701
+  ],
+  "dk": 0.0,
+  "dk_over_sigma": 0.0,
+  "k_bitwise_equal": true,
+  "k_generation_max_abs_diff": 0.0,
+  "k_generation_bitwise_equal": true,
+  "global_tallies_max_rel_diff": 0.0,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/heu-sol-therm-001/openmc/case-1",
+  "k_develop": [
+   0.9965041042481874,
+   0.000763812593984214
+  ],
+  "k_dynamic": [
+   0.9965041042481874,
+   0.000763812593984214
+  ],
+  "dk": 0.0,
+  "dk_over_sigma": 0.0,
+  "k_bitwise_equal": true,
+  "k_generation_max_abs_diff": 0.0,
+  "k_generation_bitwise_equal": true,
+  "global_tallies_max_rel_diff": 0.0,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ }
+]

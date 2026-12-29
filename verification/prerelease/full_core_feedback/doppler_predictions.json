@@ -1,0 +1,34 @@
+{
+ "k1_p200_p2": {
+  "sqrtT": -448.4,
+  "linear": -458.8
+ },
+ "k1_p200_p1": {
+  "sqrtT": -448.1,
+  "linear": -458.8
+ },
+ "k1_hot200_p100_p2": {
+  "sqrtT": -100.5,
+  "linear": -99.4
+ },
+ "k1_hot200_p100_p1": {
+  "sqrtT": -64.1,
+  "linear": -63.9
+ },
+ "k1_half_rise_p2": {
+  "sqrtT": -147.1,
+  "linear": -146.4
+ },
+ "k1_half_rise_p1": {
+  "sqrtT": -114.4,
+  "linear": -114.6
+ },
+ "k1_Tfinal_p2": {
+  "sqrtT": -289.0,
+  "linear": -292.8
+ },
+ "k1_Tfinal_p1": {
+  "sqrtT": -225.3,
+  "linear": -229.1
+ }
+}

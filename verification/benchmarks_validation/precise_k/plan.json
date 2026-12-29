@@ -1,0 +1,50 @@
+{
+ "godiva": {
+  "particles": 1000000,
+  "inactive": 30,
+  "active": 200,
+  "n_seeds": 8
+ },
+ "jezebel": {
+  "particles": 1000000,
+  "inactive": 30,
+  "active": 200,
+  "n_seeds": 8
+ },
+ "flattop25": {
+  "particles": 1000000,
+  "inactive": 30,
+  "active": 200,
+  "n_seeds": 8
+ },
+ "flattoppu": {
+  "particles": 1000000,
+  "inactive": 30,
+  "active": 200,
+  "n_seeds": 8
+ },
+ "flattop23": {
+  "particles": 1000000,
+  "inactive": 30,
+  "active": 200,
+  "n_seeds": 8
+ },
+ "pin_1000ppm": {
+  "particles": 1000000,
+  "inactive": 20,
+  "active": 190,
+  "n_seeds": 8
+ },
+ "pin_950ppm": {
+  "particles": 1000000,
+  "inactive": 20,
+  "active": 190,
+  "n_seeds": 8
+ },
+ "pin_1050ppm": {
+  "particles": 1000000,
+  "inactive": 20,
+  "active": 190,
+  "n_seeds": 8
+ }
+}

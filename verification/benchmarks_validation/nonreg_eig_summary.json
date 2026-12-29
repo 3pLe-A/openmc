@@ -1,0 +1,249 @@
+[
+ {
+  "benchmark": "icsbep/pu-sol-therm-001/openmc/case-4",
+  "k_develop": [
+   0.9994567373230311,
+   0.0006332496792812216
+  ],
+  "k_dynamic": [
+   0.9994567373230342,
+   0.0006332496792691353
+  ],
+  "dk": 3.1086244689504383e-15,
+  "dk_over_sigma": 4.909002831993415e-12,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 7.438494264988549e-15,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 8.535089777548151e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-004/openmc/case-1",
+  "k_develop": [
+   0.9988891460403728,
+   0.0006560965928073202
+  ],
+  "k_dynamic": [
+   0.9988891460403724,
+   0.0006560965928373888
+  ],
+  "dk": -4.440892098500626e-16,
+  "dk_over_sigma": -6.768655937533286e-13,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 9.992007221626409e-15,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 1.1386246128343483e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-012/openmc/case-10",
+  "k_develop": [
+   1.0001327474453146,
+   0.0007054003795852256
+  ],
+  "k_dynamic": [
+   1.0001327474452664,
+   0.0007054003795339612
+  ],
+  "dk": -4.8183679268731794e-14,
+  "dk_over_sigma": -6.830685191445988e-11,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 7.216449660063518e-15,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 7.106112481340964e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-012/openmc/case-13",
+  "k_develop": [
+   1.0041390399683159,
+   0.0005797897512821046
+  ],
+  "k_dynamic": [
+   1.0041390399683217,
+   0.0005797897512766357
+  ],
+  "dk": 5.773159728050814e-15,
+  "dk_over_sigma": 9.957333180320059e-12,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 9.769962616701378e-15,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 9.868719758139094e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-018/openmc/case-6",
+  "k_develop": [
+   1.0032582388191265,
+   0.0006808952871702939
+  ],
+  "k_dynamic": [
+   1.0032582388190963,
+   0.0006808952872018614
+  ],
+  "dk": -3.019806626980426e-14,
+  "dk_over_sigma": -4.435052913246502e-11,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.0547118733938987e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 1.6925564506568132e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-034/openmc/case-3",
+  "k_develop": [
+   0.994520538899188,
+   0.0006213508882277983
+  ],
+  "k_dynamic": [
+   0.9945205388991879,
+   0.0006213508882236945
+  ],
+  "dk": -1.1102230246251565e-16,
+  "dk_over_sigma": -1.7867891487074354e-13,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 9.547918011776346e-15,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 4.3127680038738076e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-sol-therm-034/openmc/case-15",
+  "k_develop": [
+   0.9958076251992484,
+   0.0005161578724971132
+  ],
+  "k_dynamic": [
+   0.9958076251992504,
+   0.0005161578724970122
+  ],
+  "dk": 1.9984014443252818e-15,
+  "dk_over_sigma": 3.871686456427066e-12,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.2545520178264269e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 5.709085372789982e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/heu-met-fast-001/openmc/case-1",
+  "k_develop": [
+   1.000704523269921,
+   0.0005313373257017551
+  ],
+  "k_dynamic": [
+   1.000704523269918,
+   0.0005313373257161938
+  ],
+  "dk": -2.886579864025407e-15,
+  "dk_over_sigma": -5.4326690868423446e-12,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.3655743202889425e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 1.7030140485156727e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-met-fast-001/openmc",
+  "k_develop": [
+   0.9997786810706123,
+   0.0004136366242077982
+  ],
+  "k_dynamic": [
+   0.9997786810705996,
+   0.000413636624223763
+  ],
+  "dk": -1.2656542480726785e-14,
+  "dk_over_sigma": -3.0598215293354997e-11,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.1324274851176597e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 2.4171132995399613e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/heu-met-fast-028/openmc",
+  "k_develop": [
+   1.0020541112469625,
+   0.0005054496569331987
+  ],
+  "k_dynamic": [
+   1.002054111247016,
+   0.0005054496569322173
+  ],
+  "dk": 5.3512749786932545e-14,
+  "dk_over_sigma": 1.058715720802337e-10,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.021405182655144e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 8.509203546782795e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/pu-met-fast-006/openmc",
+  "k_develop": [
+   0.999430118809826,
+   0.0005073388468930554
+  ],
+  "k_dynamic": [
+   0.9994301188098242,
+   0.00050733884688587
+  ],
+  "dk": -1.7763568394002505e-15,
+  "dk_over_sigma": -3.50132234162368e-12,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.0658141036401503e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 4.26856619469038e-16,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/u233-met-fast-006/openmc",
+  "k_develop": [
+   0.9992711810309921,
+   0.0005978834332787747
+  ],
+  "k_dynamic": [
+   0.9992711810309637,
+   0.0005978834332813713
+  ],
+  "dk": -2.842170943040401e-14,
+  "dk_over_sigma": -4.753720850658164e-11,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.1324274851176597e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 1.1397711533534834e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ },
+ {
+  "benchmark": "icsbep/heu-sol-therm-001/openmc/case-1",
+  "k_develop": [
+   0.9965041042482252,
+   0.0007638125939578015
+  ],
+  "k_dynamic": [
+   0.9965041042482601,
+   0.0007638125940127426
+  ],
+  "dk": 3.4861002973229915e-14,
+  "dk_over_sigma": 4.564078053831604e-11,
+  "k_bitwise_equal": false,
+  "k_generation_max_abs_diff": 1.176836406102666e-14,
+  "k_generation_bitwise_equal": false,
+  "global_tallies_max_rel_diff": 1.1467421188567431e-15,
+  "source_bank_bitwise_equal": true,
+  "source_bank_size": 20000
+ }
+]

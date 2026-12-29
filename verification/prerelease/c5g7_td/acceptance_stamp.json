@@ -1,0 +1,12 @@
+{
+ "utc": "2026-12-22T17:49:56Z",
+ "sha256": {
+  "ACCEPTANCE_H.md": "b5f0bbf11b50043c2da698032b7c682608bcca7c30a8d0c022300e5aab4f8a8e",
+  "c5g7.py": "0a7be68f26d8736ffd14b67a9548fd625dcb69c7af280617eadd03ca6ac140fc",
+  "td2d.py": "adc24c1876bdd6dcac1a2b3ada6f7e26bd44e8b2757bfb344f9b81246c38846b",
+  "refs_static.py": "6b4eff03f18f843a961f277791de09e3b142ca91944ddec63f0c9780866f9a6d",
+  "analyze_h.py": "0c27a71380d33520087dc2f81a069b5ba1fd260b6dcd42ad5f1f220cb2e6f49c",
+  "digitised.json": "1ae09f9de461a5f1f8f6b01f8fe76c9665ea03c79f0c813d3b6ea83cec4eba6d",
+  "digitised_td4_raw.json": "6e35c234bdd0479dfdc4e7c878389c66c3d57a68965117b71870bd0a82c0cc84"
+ }
+}
