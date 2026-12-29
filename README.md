@@ -66,4 +66,4 @@ Please open an issue on this fork and include the commit, the nuclear data libra
 
 ## Development history
 
-The dated record of suggestions, tests, mistakes and fixes is in [HISTORY.md](HISTORY.md). Prompts are marked there but not quoted.
+The dated record of suggestions, tests, mistakes and fixes is in [HISTORY.md](HISTORY.md).
