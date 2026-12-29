@@ -63,3 +63,7 @@ Please open an issue on this fork and include the commit, the nuclear data libra
 **Benchmarks.** C5G7-TD: V. F. Boyarinov, P. A. Fomichenko, J. Hou, K. Ivanov, A. Aures, W. Zwermann and K. Velkov, "Deterministic Time-Dependent Neutron Transport Benchmark without Spatial Homogenization", OECD/NEA, version 1.6 (2016), as printed in Appendix A of INL/EXT-16-39723. The nTRACER results used for comparison are from M. Ryu et al., M&C 2017, and were read off the published figures. The comparison is unofficial and is not endorsed by the OECD/NEA. The specification tables are not included in this repository. The full core is the BEAVRS benchmark of the MIT Computational Reactor Physics Group.
 
 **AI assistance.** The code, tests and notes were written by Claude Code (Anthropic; Claude Opus 5.5 and 5.6) under the direction of the repository owner. Treat the code as unreviewed until the owner states otherwise.
+
+## Development history
+
+The dated record of suggestions, tests, mistakes and fixes is in [HISTORY.md](HISTORY.md). Prompts are marked there but not quoted.
